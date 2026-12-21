@@ -264,7 +264,7 @@ V.sheet = () => {
   const base = 'https://docs.google.com/spreadsheets/d/' + B.sheetId;
   view(`<div class="panel"><h3>Spreadsheet</h3><p class="muted">Every mark is saved in your Google Sheet. Log in to the Google account that owns it.</p>
   <p><a class="btn primary" href="${B.sheetUrl}" target="_blank" rel="noopener">Open spreadsheet</a> <a class="btn" href="${base}/export?format=xlsx" target="_blank" rel="noopener">Download Excel (.xlsx)</a></p></div>
-  <div class="panel"><h3>Summary sheets for pinning</h3><p class="muted">Builds three sheets for all classes: <b>Set 1</b>, <b>Set 2</b> and <b>Average</b>. Print or pin them so learners can check their marks and report mistakes. For S1-S4, Set 1 is C/W and Set 2 is EOT. For S5-S6, they are Beginning and Mid-term.</p>
+  <div class="panel"><h3>Summary sheets for pinning</h3><p class="muted">Builds three sheets for every class that has students: for example <b>S1 Set 1</b>, <b>S1 Set 2</b> and <b>S1 Average</b>, then the same for S2 to S6. Print or pin them so learners can check their marks and report mistakes. For S1-S4, Set 1 is C/W and Set 2 is EOT. For S5-S6, they are Beginning and Mid-term. Building again replaces these sheets, so download first if you want to keep a term's copy.</p>
   <div class="row"><label>Term<select id="t">${opts(TERMS, B.settings.term)}</select></label><label>Year<input id="y" value="${esc(B.settings.year)}"></label><button class="primary" id="b">Build summary sheets</button></div><div id="res"></div></div>`);
   $('#b').onclick = async () => {
     const r = await api('exportSheets', {term:$('#t').value, year:$('#y').value.trim()});
@@ -287,12 +287,34 @@ V.reports = () => {
     const cls = $('#c').value, term = $('#t').value, year = $('#y').value.trim(), one = $('#st').value;
     D = await api('reportData', {cls, term, year}); D.term = term; D.year = year;
     const list = D.students.filter(s => !one || s.id === one);
-    $('#grid').innerHTML = `<div class="panel noprint"><button class="primary" id="pr">Print / Save as PDF</button> <span class="muted">${list.length} report(s). In the print window choose "Save as PDF" as the printer.</span></div>` + list.map(s => isA(cls) ? reportA(D, s) : reportO(D, s)).join('');
+    $('#grid').innerHTML = `<div class="panel noprint"><button class="primary" id="dl">Download PDF</button> ${list.length > 1 ? '<button id="dls">Download each student separately</button> ' : ''}<button id="pr">Print</button> <span class="muted">${list.length} report(s)</span></div>` + list.map(s => isA(cls) ? reportA(D, s) : reportO(D, s)).join('');
     $('#pr').onclick = () => window.print();
+    const nodes = [...$('#grid').querySelectorAll('.report')], tag = `Term ${term} ${year}`;
+    $('#dl').onclick = () => makePdf(nodes, (one ? `${list[0].name} - ${cls} ${tag}` : `${cls} Reports ${tag}`) + '.pdf');
+    if ($('#dls')) $('#dls').onclick = async () => { for (let i = 0; i < nodes.length; i++) await makePdf([nodes[i]], `${list[i].name} - ${cls} ${tag}.pdf`, true); toast('All reports downloaded'); };
   };
 };
+async function makePdf(nodes, filename, quiet) {
+  if (!window.html2canvas || !window.jspdf) return toast('PDF tools did not load. Check your internet and refresh.', true);
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'}), box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px'; document.body.appendChild(box);
+  try {
+    for (let i = 0; i < nodes.length; i++) {
+      if (!quiet) toast(`Preparing page ${i + 1} of ${nodes.length}...`);
+      const c = nodes[i].cloneNode(true); c.style.cssText = 'width:794px;max-width:none;min-height:1150px;margin:0;border:0';
+      box.innerHTML = ''; box.appendChild(c);
+      await Promise.all([...c.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
+      const cv = await html2canvas(c, {scale:2, backgroundColor:'#fff', useCORS:true});
+      let w = 194, h = cv.height * w / cv.width; if (h > 281) { w = w * 281 / h; h = 281; }
+      if (i) doc.addPage();
+      doc.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', (210 - w) / 2, 8, w, h);
+    }
+    doc.save(filename); if (!quiet) toast('PDF downloaded');
+  } catch (e) { toast('Could not create the PDF: ' + e.message, true); }
+  finally { box.remove(); }
+}
 const head = (D, st, wide) => `<div class="rh"><h2>${esc(D.settings.school)}</h2><div>${esc(D.settings.poBox)}</div><div>TEL: ${esc(D.settings.tel)}</div>${wide ? `<div>${esc(D.settings.email)}</div>` : ''}</div>
-  ${D.settings.badge ? `<img class="wm mul" src="${D.settings.badge}">` : ''}
+  <img class="wm mul" src="${D.settings.badge || 'badge.jpg'}"><img class="logo" src="${D.settings.badge || 'badge.jpg'}">
   ${D.photos[st.id] ? `<img class="photo" src="${D.photos[st.id]}">` : '<div class="photo">PHOTO</div>'}`;
 const CT = {A:'Excellent performance. Keep up this extraordinary standard.',B:'Very good work. Keep aiming even higher.',C:'A satisfactory performance. With more effort you can do better.',D:'A basic performance. Work harder and seek help in your weak subjects.',E:'Performance is below expectation. Much more effort is needed.'};
 const HT = {A:'Outstanding results. The school is proud of you.',B:'Good results. Keep working hard.',C:'Fair results. There is room for improvement.',D:'Improve your study habits to achieve better results.',E:'Serious improvement is needed. Seek guidance from your teachers.'};
@@ -316,7 +338,7 @@ function reportO(D, st) {
   }).join('');
   return `<div class="report">${head(D, st)}<div class="title">LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}</div>
   <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr></table>
-  <table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table>
+  <div class="fill"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
   <p><b>PROJECT WORK: ${esc(cm.project)}</b></p>
   <table class="small"><tr><th>0.0 - 1.1</th><th>1.2 - 1.4</th><th>1.5 - 2.0</th><th>2.1 - 2.3</th><th>2.4 - 3.0</th></tr><tr><td>E</td><td>D</td><td>C</td><td>B</td><td>A</td></tr></table>
   ${achieve}${comments(D, st, cm, levelO(mean(avgs)))}</div>`;
@@ -337,7 +359,7 @@ function reportA(D, st) {
   <tr><td>CLASS: ${esc(st.class)}</td><td>STREAM: ${esc(st.stream)}</td><td>SEX: ${esc(st.sex)}</td></tr>
   <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td><td>TERM: ${D.term}</td></tr></table>
   <div class="title">A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}</div>
-  <table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table>
+  <div class="fill"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
   ${comments(D, st, cm, levelA(mean(avgs)))}
   <table class="small"><tr><th class="l">GRADING SCALE</th><th>A 80-100 (5)</th><th>B 70-79 (4)</th><th>C 50-69 (3)</th><th>D 40-49 (2)</th><th>E below 40 (1)</th></tr>
   <tr><td class="l">Subsidiary</td><td colspan="2">P (Pass) 50-100 = 1 point</td><td colspan="3">F (Fail) below 50 = 0 points</td></tr></table>${achieve}</div>`;
