@@ -58,3 +58,11 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
   main{padding:0;max-width:none}.panel{display:none}
   .report{border:0;margin:0;padding:0;max-width:none;page-break-after:always}
 }
+
+.btn{display:inline-block;padding:8px 14px;border:1px solid var(--ink);border-radius:4px;color:var(--ink);text-decoration:none;background:#fff;margin:2px 0}
+.btn.primary{background:var(--ink);color:#fff}
+.report{isolation:isolate;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.report .wm{position:absolute;left:50%;top:50%;width:60%;max-width:420px;transform:translate(-50%,-50%);opacity:.1;z-index:-1;pointer-events:none}
+.mul{mix-blend-mode:multiply}
+.report .sg{display:inline-flex;flex-direction:column;align-items:center;min-width:120px;border-bottom:1px dotted #000}
+.report .sg img{height:32px;max-width:120px}.report .sg small{font-size:9px}
