@@ -66,3 +66,21 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .mul{mix-blend-mode:multiply}
 .report .sg{display:inline-flex;flex-direction:column;align-items:center;min-width:120px;border-bottom:1px dotted #000}
 .report .sg img{height:32px;max-width:120px}.report .sg small{font-size:9px}
+
+.report{display:flex;flex-direction:column;min-height:279mm}
+.report .fill{flex:1;display:flex;flex-direction:column}
+.report .fill>table{flex:1}
+.report .logo{position:absolute;left:18px;top:12px;width:84px;height:auto}
+@media print{.report{min-height:279mm}.report:last-child{min-height:279mm}}
+
+/* larger, page-filling reports */
+.report{font-size:13.5px;line-height:1.3;padding:14px 20px}
+.rh{min-height:104px;padding:0 112px}.rh h2{font-size:20px}.rh div{font-size:13.5px}
+.report .photo{width:88px;height:106px;right:20px;top:14px}
+.report .logo{width:96px;left:20px;top:12px}
+.report .title{font-size:15px;margin:8px 0}
+.report th,.report td{padding:3px 6px}
+.report .info td{font-size:14px;padding:4px 8px}
+.report .small th,.report .small td{font-size:12px;padding:2px 6px}
+.report .cm{margin-top:9px;font-size:13.5px}
+.report p{margin:6px 0}

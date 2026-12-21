@@ -279,7 +279,15 @@ V.password = () => {
 
 /* ---------- reports ---------- */
 V.reports = () => {
-  view(picker(false, true).replace('Load</button>', 'Generate reports</button>'));
+  view(`<div class="panel"><div class="row" style="align-items:center"><img id="bth" class="thumb" src="${B.settings.badge || 'badge.jpg'}" alt="" onerror="this.style.visibility='hidden'">
+  <div><b>School badge</b><div class="muted" id="bmsg">Prints in the top-left corner of every report and as a faint watermark.</div></div>
+  <label>Upload or change badge<input type="file" id="bf" accept="image/*"></label></div></div>` + picker(false, true).replace('Load</button>', 'Generate reports</button>'));
+  $('#bf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const data = await resize(f, 220, .8);
+    await api('saveSettings', {values:{badge:data}}); B.settings.badge = data;
+    $('#bth').src = data; $('#bth').style.visibility = 'visible'; toast('Badge saved. Generate the reports again to see it.');
+  };
   let D = null;
   const loadStudents = async () => { const s = await api('students', {cls:$('#c').value}); $('#st').innerHTML = '<option value="">All students in class</option>' + opts(s.map(x => [x.id, x.name])); };
   $('#c').onchange = loadStudents; loadStudents();
@@ -314,7 +322,7 @@ async function makePdf(nodes, filename, quiet) {
   finally { box.remove(); }
 }
 const head = (D, st, wide) => `<div class="rh"><h2>${esc(D.settings.school)}</h2><div>${esc(D.settings.poBox)}</div><div>TEL: ${esc(D.settings.tel)}</div>${wide ? `<div>${esc(D.settings.email)}</div>` : ''}</div>
-  <img class="wm mul" src="${D.settings.badge || 'badge.jpg'}"><img class="logo" src="${D.settings.badge || 'badge.jpg'}">
+  <img class="wm mul" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'"><img class="logo" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'">
   ${D.photos[st.id] ? `<img class="photo" src="${D.photos[st.id]}">` : '<div class="photo">PHOTO</div>'}`;
 const CT = {A:'Excellent performance. Keep up this extraordinary standard.',B:'Very good work. Keep aiming even higher.',C:'A satisfactory performance. With more effort you can do better.',D:'A basic performance. Work harder and seek help in your weak subjects.',E:'Performance is below expectation. Much more effort is needed.'};
 const HT = {A:'Outstanding results. The school is proud of you.',B:'Good results. Keep working hard.',C:'Fair results. There is room for improvement.',D:'Improve your study habits to achieve better results.',E:'Serious improvement is needed. Seek guidance from your teachers.'};
