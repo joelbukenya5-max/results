@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>St Peter's SS Nansana - Results System</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bar" class="noprint"></div>
+<section id="login" hidden>
+  <form id="loginForm">
+    <h1>St. Peter's Secondary School<br>Nansana</h1>
+    <p>Results and reports</p>
+    <label>Username <input id="lu" autocomplete="username" required></label>
+    <label>Password <input id="lp" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Log in</button>
+    <p id="loginErr" class="err"></p>
+  </form>
+</section>
+<div id="app" hidden>
+  <header class="noprint">
+    <strong>St. Peter's SS Nansana</strong>
+    <nav id="nav"></nav>
+    <span id="who"></span>
+  </header>
+  <main id="view"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" class="noprint"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

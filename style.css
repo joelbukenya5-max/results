@@ -1,0 +1,60 @@
+:root{--ink:#1d2b4a;--paper:#f4f5f7;--line:#d5d9e1;--accent:#1f6f54;--warn:#b3261e;--gold:#b8892b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--paper);color:#1a1f2b}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--ink);margin:.2em 0 .5em}
+[hidden]{display:none!important}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--gold);transition:width .3s;z-index:9}
+#bar.on{width:80%}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+#loginForm{background:#fff;border:1px solid var(--line);padding:28px;width:100%;max-width:360px;border-top:4px solid var(--ink)}
+#loginForm h1{font-size:22px;line-height:1.2}
+label{display:block;margin:10px 0;font-size:13px;color:#4a5265}
+input,select,textarea{display:block;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fff;margin-top:3px}
+textarea{min-height:70px}
+button{font:inherit;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:4px;cursor:pointer}
+button.primary{background:var(--ink);color:#fff}
+button.danger{border-color:var(--warn);color:var(--warn)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.err{color:var(--warn);min-height:1.2em}
+header{background:var(--ink);color:#fff;display:flex;gap:16px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+header nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+header nav button{background:transparent;color:#cfd6e6;border:0;border-bottom:2px solid transparent;border-radius:0}
+header nav button.on{color:#fff;border-bottom-color:var(--gold)}
+#who{font-size:13px;color:#cfd6e6}#who button{color:#fff;border-color:#8793ad;background:transparent;margin-left:8px;padding:3px 10px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.panel{background:#fff;border:1px solid var(--line);padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 140px}.row>button{flex:0 0 auto}
+.tablewrap{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+table.t th{background:#eceff4;font-weight:600;font-size:13px}
+table.t input{margin:0;padding:5px 6px;min-width:64px}
+td.g{font-weight:600;color:var(--accent)}
+.muted{color:#6a7285;font-size:13px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;margin:8px 0}
+.checks label{margin:0;display:flex;gap:6px;align-items:center;color:#1a1f2b}.checks input{width:auto;margin:0}
+dialog{border:1px solid var(--ink);padding:20px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(20,30,50,.5)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:4px;display:none;z-index:20}
+#toast.bad{background:var(--warn)}
+.thumb{width:64px;height:78px;object-fit:cover;border:1px solid var(--line);background:#eee}
+/* ---- printable reports ---- */
+.report{background:#fff;color:#000;font:12px/1.35 "Times New Roman",serif;padding:14px 18px;margin:0 auto 16px;max-width:794px;border:1px solid var(--line);position:relative;page-break-after:always}
+.report h2{font-family:inherit;color:#000}
+.rh{text-align:center;min-height:84px}.rh h2{margin:0;font-size:19px}.rh div{font-size:12px}
+.report .photo{position:absolute;right:18px;top:14px;width:78px;height:96px;object-fit:cover;border:1px solid #000;display:grid;place-items:center;font-size:10px}
+.report .title{text-align:center;font-weight:bold;margin:8px 0;text-decoration:underline}
+.report table{border-collapse:collapse;width:100%;margin:6px 0}
+.report th,.report td{border:1px solid #000;padding:2px 5px;text-align:center}
+.report td.l,.report th.l{text-align:left}
+.report .info td{text-align:left;font-weight:bold}
+.report .small{font-size:10.5px;width:auto}
+.report .cm{margin-top:8px;display:flex;gap:6px;align-items:baseline}.report .cm i{border-bottom:1px dotted #000;flex:1;min-height:1.2em}
+@media print{
+  @page{size:A4;margin:8mm}
+  .report:last-child{page-break-after:auto}
+  body{background:#fff}.noprint,header{display:none!important}
+  main{padding:0;max-width:none}.panel{display:none}
+  .report{border:0;margin:0;padding:0;max-width:none;page-break-after:always}
+}
