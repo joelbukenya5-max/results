@@ -84,3 +84,15 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .report .small th,.report .small td{font-size:12px;padding:2px 6px}
 .report .cm{margin-top:9px;font-size:13.5px}
 .report p{margin:6px 0}
+
+/* balanced layout: equal row heights, sections spread evenly */
+.report{justify-content:space-between}
+.report .g,.report .fill{flex:none}
+.report .fill>table{flex:none}
+.report tr{height:var(--rh,28px)}
+.report th,.report td{padding:0 6px;vertical-align:middle;white-space:nowrap}
+.report .info td{padding:0 8px}
+.report .small th,.report .small td{padding:0 6px}
+.report .photo{display:flex;align-items:center;justify-content:center}
+.report{padding-bottom:8px}
+@media print{.report,.report:last-child{min-height:280mm}}

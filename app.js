@@ -344,12 +344,14 @@ function reportO(D, st) {
     const g = gradeO(mk[x.code + '|CW'], mk[x.code + '|EOT']); if (g.avg != null) avgs.push(g.avg);
     return `<tr><td class="l">${esc(x.name)}</td><td>${f2(g.cw)}</td><td>${f2(g.eot)}</td><td>${f2(g.avg)}</td><td>${g.score == null ? '' : g.score.toFixed(1)}</td><td>${g.g || ''}</td><td>${g.d || ''}</td><td>${esc(D.initials[x.code] || '')}</td></tr>`;
   }).join('');
-  return `<div class="report">${head(D, st)}<div class="title">LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}</div>
-  <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr></table>
-  <div class="fill"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
-  <p><b>PROJECT WORK: ${esc(cm.project)}</b></p>
+  const rh = Math.max(22, Math.min(34, Math.floor(724 / (D.subjects.filter(x => x.level === 'O' && takes(st, x.code)).length + 1 + 9))));
+  return `<div class="report" style="--rh:${rh}px"><div class="g">${head(D, st)}<div class="title">LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}</div>
+  <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr></table></div>
+  <div class="g"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
+  <div class="g"><p><b>PROJECT WORK: ${esc(cm.project)}</b></p>
   <table class="small"><tr><th>0.0 - 1.1</th><th>1.2 - 1.4</th><th>1.5 - 2.0</th><th>2.1 - 2.3</th><th>2.4 - 3.0</th></tr><tr><td>E</td><td>D</td><td>C</td><td>B</td><td>A</td></tr></table>
-  ${achieve}${comments(D, st, cm, levelO(mean(avgs)))}</div>`;
+  ${achieve}</div>
+  <div class="g">${comments(D, st, cm, levelO(mean(avgs)))}</div></div>`;
 }
 function reportA(D, st) {
   const mk = {}; D.marks.filter(m => m.studentId === st.id).forEach(m => mk[m.subject + '|' + m.item] = m.value);
@@ -362,15 +364,16 @@ function reportA(D, st) {
     const rs = `rowspan="${n}"`;
     return sets.map((i, k) => `<tr>${k ? '' : `<td ${rs}><b>${esc(x.code)}</b></td><td ${rs} class="l"><b>${esc(x.name)}</b></td>`}<td>${k + 1}</td><td>${f2(num(mk[x.code + '|' + i]))}</td>${k ? '' : `<td ${rs}>${f2(g.avg)}</td><td ${rs}>${g.g || ''}</td><td ${rs}>${g.d || ''}</td><td ${rs}>${esc(D.initials[x.code] || '')}</td>`}</tr>`).join('');
   }).join('');
-  return `<div class="report">${head(D, st, true)}
+  const rh = Math.max(22, Math.min(34, Math.floor(792 / (subs.length * n + 1 + 11))));
+  return `<div class="report" style="--rh:${rh}px"><div class="g">${head(D, st, true)}
   <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>STUDENT ID: ${esc(st.studentId)}</td><td>PAYMENT CODE: ${esc(st.paymentCode)}</td></tr>
   <tr><td>CLASS: ${esc(st.class)}</td><td>STREAM: ${esc(st.stream)}</td><td>SEX: ${esc(st.sex)}</td></tr>
   <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td><td>TERM: ${D.term}</td></tr></table>
-  <div class="title">A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}</div>
-  <div class="fill"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
-  ${comments(D, st, cm, levelA(mean(avgs)))}
-  <table class="small"><tr><th class="l">GRADING SCALE</th><th>A 80-100 (5)</th><th>B 70-79 (4)</th><th>C 50-69 (3)</th><th>D 40-49 (2)</th><th>E below 40 (1)</th></tr>
-  <tr><td class="l">Subsidiary</td><td colspan="2">P (Pass) 50-100 = 1 point</td><td colspan="3">F (Fail) below 50 = 0 points</td></tr></table>${achieve}</div>`;
+  <div class="title">A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}</div></div>
+  <div class="g"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
+  <div class="g">${comments(D, st, cm, levelA(mean(avgs)))}</div>
+  <div class="g"><table class="small"><tr><th class="l">GRADING SCALE</th><th>A 80-100 (5)</th><th>B 70-79 (4)</th><th>C 50-69 (3)</th><th>D 40-49 (2)</th><th>E below 40 (1)</th></tr>
+  <tr><td class="l">Subsidiary</td><td colspan="2">P (Pass) 50-100 = 1 point</td><td colspan="3">F (Fail) below 50 = 0 points</td></tr></table>${achieve}</div></div>`;
 }
 
 start();
