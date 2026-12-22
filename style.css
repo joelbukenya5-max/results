@@ -125,3 +125,16 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .report th{white-space:normal;line-height:1.15}
 
 .report .rh{padding:0 104px}.report .rh h2{font-size:18.5px}
+
+.report .mo{table-layout:fixed}
+.report .mo th:nth-child(1){width:27%}
+.report .mo th:nth-child(2){width:10%}
+.report .mo th:nth-child(3){width:10%}
+.report .mo th:nth-child(4){width:10%}
+.report .mo th:nth-child(5){width:10%}
+.report .mo th:nth-child(6){width:8%}
+.report .mo th:nth-child(7){width:16%}
+.report .mo th:nth-child(8){width:9%}
+.report .mo th:nth-child(1){width:26%}
+.report .mo th:nth-child(8){width:10%}
+.report .rh h2{font-size:17px}

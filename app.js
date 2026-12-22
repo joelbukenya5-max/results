@@ -378,7 +378,7 @@ function reportO(D, st) {
   return `<div class="report ol" style="--rh:${rh}px"><div class="g">${head(D, st)}<div class="title">${title}</div>
   <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr>
   <tr><td colspan="4">FEES PAYMENT CODE: ${esc(st.paymentCode)}</td></tr></table></div>
-  <div class="g"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
+  <div class="g"><table class="mo"><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
   <div class="g"><p><b><i>PROJECT WORK: ${esc(cm.project)}</i></b></p>
   <table class="small"><tr><th>0.0 - 1.1</th><th>1.2 - 1.4</th><th>1.5 - 2.0</th><th>2.1 - 2.3</th><th>2.4 - 3.0</th></tr><tr><td>E</td><td>D</td><td>C</td><td>B</td><td>A</td></tr></table>
   <div class="gh">GRADING SCALE</div>${achieve}</div>
