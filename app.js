@@ -228,7 +228,7 @@ V.users = () => {
 };
 
 /* ---------- settings & password ---------- */
-const SET = [['school','School name'],['poBox','P.O Box line'],['tel','Telephone line'],['email','Email (A-Level reports)'],['year','Current year'],['term','Current term (I, II or III)'],['nextTerm','Next term begins (text on S1-S4 reports)'],['openSets','A-Level exam sets open (1, 2 or 3)']];
+const SET = [['school','School name'],['poBox','P.O Box line (S1-S4 reports)'],['poBoxA','P.O Box line (A-Level reports)'],['tel','Telephone line'],['email','Email (A-Level reports)'],['year','Current year'],['term','Current term (I, II or III)'],['nextTerm','Next term begins (text on S1-S4 reports)'],['openSets','A-Level exam sets open (1, 2 or 3)']];
 V.settings = () => {
   const teachers = B.users.filter(u => u.role !== 'admin'), S = B.settings, img = k => S[k] ? `<img class="thumb" src="${S[k]}">` : '';
   view(`<div class="panel"><h3>School settings</h3><form id="sf">${SET.map(k => `<label>${k[1]}<input name="${k[0]}" value="${esc(S[k[0]])}"></label>`).join('')}
@@ -297,11 +297,19 @@ V.reports = () => {
     const list = D.students.filter(s => !one || s.id === one);
     $('#grid').innerHTML = `<div class="panel noprint"><button class="primary" id="dl">Download PDF</button> ${list.length > 1 ? '<button id="dls">Download each student separately</button> ' : ''}<button id="pr">Print</button> <span class="muted">${list.length} report(s)</span></div>` + list.map(s => isA(cls) ? reportA(D, s) : reportO(D, s)).join('');
     $('#pr').onclick = () => window.print();
+    $('#grid').querySelectorAll('.report').forEach(r => fit(r, 1040, 733));
     const nodes = [...$('#grid').querySelectorAll('.report')], tag = `Term ${term} ${year}`;
     $('#dl').onclick = () => makePdf(nodes, (one ? `${list[0].name} - ${cls} ${tag}` : `${cls} Reports ${tag}`) + '.pdf');
     if ($('#dls')) $('#dls').onclick = async () => { for (let i = 0; i < nodes.length; i++) await makePdf([nodes[i]], `${list[i].name} - ${cls} ${tag}.pdf`, true); toast('All reports downloaded'); };
   };
 };
+function fit(r, target, width) {   // choose one row height for all tables so the content fills the page
+  const old = r.getAttribute('style') || '';
+  r.style.minHeight = '0'; r.style.width = width + 'px'; r.style.maxWidth = 'none'; r.style.setProperty('--rh', '20px');
+  const rows = r.querySelectorAll('tr').length, nat = r.offsetHeight;
+  const rh = Math.max(20, Math.min(40, 20 + (target - nat) / rows));
+  r.setAttribute('style', old); r.style.setProperty('--rh', rh.toFixed(2) + 'px');
+}
 async function makePdf(nodes, filename, quiet) {
   if (!window.html2canvas || !window.jspdf) return toast('PDF tools did not load. Check your internet and refresh.', true);
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'}), box = document.createElement('div');
@@ -312,6 +320,7 @@ async function makePdf(nodes, filename, quiet) {
       const c = nodes[i].cloneNode(true); c.style.cssText = 'width:794px;max-width:none;min-height:1150px;margin:0;border:0';
       box.innerHTML = ''; box.appendChild(c);
       await Promise.all([...c.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
+      fit(c, 1136, 794);
       const cv = await html2canvas(c, {scale:2, backgroundColor:'#fff', useCORS:true});
       let w = 194, h = cv.height * w / cv.width; if (h > 281) { w = w * 281 / h; h = 281; }
       if (i) doc.addPage();
@@ -321,9 +330,10 @@ async function makePdf(nodes, filename, quiet) {
   } catch (e) { toast('Could not create the PDF: ' + e.message, true); }
   finally { box.remove(); }
 }
-const head = (D, st, wide) => `<div class="rh"><h2>${esc(D.settings.school)}</h2><div>${esc(D.settings.poBox)}</div><div>TEL: ${esc(D.settings.tel)}</div>${wide ? `<div>${esc(D.settings.email)}</div>` : ''}</div>
-  <img class="wm mul" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'"><img class="logo" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'">
-  ${D.photos[st.id] ? `<img class="photo" src="${D.photos[st.id]}">` : '<div class="photo">PHOTO</div>'}`;
+const photoEl = (D, st, cls) => D.photos[st.id] ? `<img class="${cls}" src="${D.photos[st.id]}">` : `<div class="${cls}">PHOTO</div>`;
+const head = (D, st, A) => `<img class="wm mul" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'"><img class="logo" src="${D.settings.badge || 'badge.jpg'}" onerror="this.style.display='none'">
+  <div class="rh${A ? ' ra' : ''}"><h2>${esc(D.settings.school)}</h2><div>${esc(A ? (D.settings.poBoxA || 'P.O BOX 27736 KAMPALA') : D.settings.poBox)}</div><div>TEL: ${esc(D.settings.tel)}</div>${A ? `<div>${esc(D.settings.email)}</div>` : ''}</div>
+  ${A ? '' : photoEl(D, st, 'photo')}`;
 const CT = {A:'Excellent performance. Keep up this extraordinary standard.',B:'Very good work. Keep aiming even higher.',C:'A satisfactory performance. With more effort you can do better.',D:'A basic performance. Work harder and seek help in your weak subjects.',E:'Performance is below expectation. Much more effort is needed.'};
 const HT = {A:'Outstanding results. The school is proud of you.',B:'Good results. Keep working hard.',C:'Fair results. There is room for improvement.',D:'Improve your study habits to achieve better results.',E:'Serious improvement is needed. Seek guidance from your teachers.'};
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -331,27 +341,30 @@ const levelO = a => { if (a == null) return ''; const s = r1(a * 3 / 100); retur
 const levelA = a => a == null ? '' : a >= 80 ? 'A' : a >= 70 ? 'B' : a >= 50 ? 'C' : a >= 40 ? 'D' : 'E';
 const sig = (img, name) => `<span class="sg">${img ? `<img class="mul" src="${img}">` : ''}<small>${esc(name)}</small></span>`;
 const comments = (D, st, cm, lvl) => `<div class="cm"><b>Class teacher's comment:</b><i>${esc(cm.classTeacher || (lvl ? CT[lvl] : ''))}</i><b>Signature:</b>${sig(D.settings['ctSig_' + st.class], D.settings['ctName_' + st.class])}</div>
-  <div class="cm"><b>Head teacher's comment:</b><i>${esc(cm.head || (lvl ? HT[lvl] : ''))}</i><b>Signature:</b>${sig(D.settings.headSign, D.settings.headName)}</div>
-  <p><b>Next term begins on:</b> ${esc(D.settings.nextTerm)}</p>`;
-const achieve = `<table class="small"><tr><th>GRADE</th><th>ACHIEVEMENT LEVEL</th><th>DESCRIPTOR</th></tr>
+  <div class="cm"><b>Head teacher's comment:</b><i>${esc(cm.head || (lvl ? HT[lvl] : ''))}</i><b>Signature:</b>${sig(D.settings.headSign, D.settings.headName)}</div>`;
+const achieve = `<table class="small achv"><tr><th>GRADE</th><th>ACHIEVEMENT LEVEL</th><th>DESCRIPTOR</th></tr>
   <tr><td>A</td><td>Exceptional</td><td class="l">Demonstrates an extraordinary level of competency.</td></tr><tr><td>B</td><td>Outstanding</td><td class="l">Demonstrates a high level of competency.</td></tr>
   <tr><td>C</td><td>Satisfactory</td><td class="l">Demonstrates an adequate level of competency.</td></tr><tr><td>D</td><td>Basic</td><td class="l">Demonstrates a minimum level of competency.</td></tr>
   <tr><td>E</td><td>Elementary</td><td class="l">Demonstrates below the basic level of competency.</td></tr></table>`;
+const gradeRows = [['Exceptional','A','80 - 100',5],['Outstanding','B','70 - 79',4],['Satisfactory','C','50 - 69',3],['Basic','D','40 - 49',2],['Elementary','E','0 - 39',1]];
 function reportO(D, st) {
   const mk = {}; D.marks.filter(m => m.studentId === st.id).forEach(m => mk[m.subject + '|' + m.item] = m.value);
   const cm = D.comments.find(c => c.studentId === st.id) || {}, avgs = [];
-  const body = D.subjects.filter(x => x.level === 'O' && takes(st, x.code)).map(x => {
+  const list = D.subjects.filter(x => x.level === 'O' && takes(st, x.code));
+  const body = list.map(x => {
     const g = gradeO(mk[x.code + '|CW'], mk[x.code + '|EOT']); if (g.avg != null) avgs.push(g.avg);
     return `<tr><td class="l">${esc(x.name)}</td><td>${f2(g.cw)}</td><td>${f2(g.eot)}</td><td>${f2(g.avg)}</td><td>${g.score == null ? '' : g.score.toFixed(1)}</td><td>${g.g || ''}</td><td>${g.d || ''}</td><td>${esc(D.initials[x.code] || '')}</td></tr>`;
   }).join('');
-  const rh = Math.max(22, Math.min(34, Math.floor(724 / (D.subjects.filter(x => x.level === 'O' && takes(st, x.code)).length + 1 + 9))));
-  return `<div class="report" style="--rh:${rh}px"><div class="g">${head(D, st)}<div class="title">LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}</div>
+  const rh = Math.max(20, Math.min(34, Math.floor(724 / (list.length + 1 + 9))));
+  const title = D.term === 'III' ? `END OF YEAR ASSESSMENT RESULTS ${esc(D.year)}` : `LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}`;
+  return `<div class="report ol" style="--rh:${rh}px"><div class="g">${head(D, st)}<div class="title">${title}</div>
   <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr></table></div>
   <div class="g"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
-  <div class="g"><p><b>PROJECT WORK: ${esc(cm.project)}</b></p>
+  <div class="g"><p><b><i>PROJECT WORK: ${esc(cm.project)}</i></b></p>
   <table class="small"><tr><th>0.0 - 1.1</th><th>1.2 - 1.4</th><th>1.5 - 2.0</th><th>2.1 - 2.3</th><th>2.4 - 3.0</th></tr><tr><td>E</td><td>D</td><td>C</td><td>B</td><td>A</td></tr></table>
-  ${achieve}</div>
-  <div class="g">${comments(D, st, cm, levelO(mean(avgs)))}</div></div>`;
+  <div class="gh">GRADING SCALE</div>${achieve}</div>
+  <div class="g">${comments(D, st, cm, levelO(mean(avgs)))}</div>
+  <div class="g nt">Next Term Begins On: ${esc(D.settings.nextTerm)}</div></div>`;
 }
 function reportA(D, st) {
   const mk = {}; D.marks.filter(m => m.studentId === st.id).forEach(m => mk[m.subject + '|' + m.item] = m.value);
@@ -362,18 +375,23 @@ function reportA(D, st) {
   const body = subs.map(x => {
     const g = gradeA(sets.map(i => mk[x.code + '|' + i]), x.type); total += g.p || 0; if (g.avg != null && x.type !== 'Subsidiary') avgs.push(g.avg);
     const rs = `rowspan="${n}"`;
-    return sets.map((i, k) => `<tr>${k ? '' : `<td ${rs}><b>${esc(x.code)}</b></td><td ${rs} class="l"><b>${esc(x.name)}</b></td>`}<td>${k + 1}</td><td>${f2(num(mk[x.code + '|' + i]))}</td>${k ? '' : `<td ${rs}>${f2(g.avg)}</td><td ${rs}>${g.g || ''}</td><td ${rs}>${g.d || ''}</td><td ${rs}>${esc(D.initials[x.code] || '')}</td>`}</tr>`).join('');
+    return sets.map((i, k) => `<tr>${k ? '' : `<td ${rs}><b>${esc(x.code)}</b></td><td ${rs} class="l">${esc(x.name)}</td>`}<td>${k + 1}</td><td>${f2(num(mk[x.code + '|' + i]))}</td>${k ? '' : `<td ${rs}>${f2(g.avg)}</td><td ${rs}>${g.g || ''}</td><td ${rs}>${g.p ?? ''}</td><td ${rs}>${g.d || ''}</td><td ${rs}>${esc(D.initials[x.code] || '')}</td>`}</tr>`).join('');
   }).join('');
-  const rh = Math.max(22, Math.min(34, Math.floor(792 / (subs.length * n + 1 + 11))));
+  const rh = Math.max(20, Math.min(34, Math.floor(792 / (subs.length * n + 1 + 15))));
+  const lvl = levelA(mean(avgs)), S = D.settings, k = st.class;
+  const title = D.term === 'III' ? `A-LEVEL END OF YEAR ASSESSMENT RESULTS ${esc(D.year)}.` : `A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}`;
+  const prom = D.term === 'III' && k === 'S5' ? '<p class="prom">PROMOTED TO: SENIOR SIX</p>' : '';
   return `<div class="report" style="--rh:${rh}px"><div class="g">${head(D, st, true)}
-  <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>STUDENT ID: ${esc(st.studentId)}</td><td>PAYMENT CODE: ${esc(st.paymentCode)}</td></tr>
-  <tr><td>CLASS: ${esc(st.class)}</td><td>STREAM: ${esc(st.stream)}</td><td>SEX: ${esc(st.sex)}</td></tr>
-  <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td><td>TERM: ${D.term}</td></tr></table>
-  <div class="title">A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}</div></div>
-  <div class="g"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
-  <div class="g">${comments(D, st, cm, levelA(mean(avgs)))}</div>
-  <div class="g"><table class="small"><tr><th class="l">GRADING SCALE</th><th>A 80-100 (5)</th><th>B 70-79 (4)</th><th>C 50-69 (3)</th><th>D 40-49 (2)</th><th>E below 40 (1)</th></tr>
-  <tr><td class="l">Subsidiary</td><td colspan="2">P (Pass) 50-100 = 1 point</td><td colspan="3">F (Fail) below 50 = 0 points</td></tr></table>${achieve}</div></div>`;
+  <div class="arow"><table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>SEX: ${esc(st.sex)}</td></tr><tr><td>CLASS: ${esc(k)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td></tr>
+  <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td></tr></table>${photoEl(D, st, 'aphoto')}</div>
+  <div class="title">${title}</div></div>
+  <div class="g"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>POINTS</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
+  <div class="g"><div class="gh">GRADING SCALE</div><table class="small achA"><tr><th>ACHIEVEMENT LEVEL</th><th>GRADE</th><th>RANGE (%)</th><th>GRADE WEIGHT</th><th>DESCRIPTOR</th></tr>
+  ${gradeRows.map(r => `<tr><td><b>${r[0]}</b></td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td class="l">Demonstrates ${['an extraordinary','a high','an adequate','a minimum','below the basic'][r[3] === 5 ? 0 : 5 - r[3]]} level of competency.</td></tr>`).join('')}
+  <tr><td colspan="5" class="l">Subsidiary subjects: P (Pass) 50 - 100 = 1 point, F (Fail) below 50 = 0 points.</td></tr></table></div>
+  <div class="g">${prom}<table class="ctab"><tr><td><b>CLASS TEACHER'S COMMENT:</b> <i>${esc(cm.classTeacher || (lvl ? CT[lvl] : ''))}</i></td><td>Signature: ${sig(S['ctSig_' + k], S['ctName_' + k])}</td></tr>
+  <tr><td><b>HEAD TEACHER'S COMMENT:</b> <i>${esc(cm.head || (lvl ? HT[lvl] : ''))}</i></td><td>Signature: ${sig(S.headSign, S.headName)}</td></tr></table></div>
+  <div class="g nt">Next term begins on: ${esc(S.nextTerm)}</div></div>`;
 }
 
 start();

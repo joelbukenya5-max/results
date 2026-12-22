@@ -96,3 +96,26 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .report .photo{display:flex;align-items:center;justify-content:center}
 .report{padding-bottom:8px}
 @media print{.report,.report:last-child{min-height:280mm}}
+
+/* same width for every table, small even gaps, row height fills the page */
+.report{justify-content:flex-start}
+.report table,.report table.small{width:100%;margin:0}
+.report table.small{table-layout:fixed}
+.report .achv th:nth-child(1){width:12%}.report .achv th:nth-child(2){width:26%}
+.report .g>*+*{margin-top:8px}
+.report .g+.g{margin-top:8px}
+.report p{margin:0}
+.report .cm{margin-top:8px}
+.report .title{margin:6px 0 8px}
+
+/* match the school's own report templates */
+.report .rh,.report .rh h2{color:#1a3fa0;font-weight:bold}.report .rh h2{font-size:21px}
+.report .rh.ra{border-bottom:2px solid #000;padding-bottom:6px}
+.report.ol{border:1.5px solid #000}
+.report .arow{display:flex;gap:8px;align-items:stretch}.report .arow table{flex:1;width:auto}
+.report .aphoto{width:104px;object-fit:cover;border:1px solid #000;display:flex;align-items:center;justify-content:center;font-size:10px}
+.report .gh{font-weight:bold;font-style:italic;margin:6px 0 4px}
+.report .achA{table-layout:fixed}.report .achA th:nth-child(1){width:21%}.report .achA th:nth-child(2){width:10%}.report .achA th:nth-child(3){width:14%}.report .achA th:nth-child(4){width:14%}
+.report .ctab{table-layout:fixed}.report .ctab td{white-space:normal;text-align:left;padding:0 8px}.report .ctab td:first-child{width:74%}
+.report .prom{font-weight:bold;font-style:italic;margin:4px 0}
+.report .g+.g.nt,.report .nt{margin-top:auto;text-align:center;font-weight:bold;font-size:15px}
