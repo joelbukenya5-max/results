@@ -181,7 +181,8 @@ function editStudent(s, done) {
   <div class="row"><label>Class<select id="f2">${opts(CLASSES.concat('Alumni'), s.class)}</select></label><label>Stream<input id="f3" value="${esc(s.stream)}"></label>
   <label>Sex<select id="f4">${opts(['','M','F'], s.sex)}</select></label></div>
   <div class="row"><label>Student ID<input id="f5" value="${esc(s.studentId)}"></label><label>Payment code<input id="f6" value="${esc(s.paymentCode)}"></label>
-  <label>Combination<input id="f7" value="${esc(s.combination)}" placeholder="A-Level only"></label></div>
+  <label>Combination<input id="f7" value="${esc(s.combination)}" placeholder="A-Level only"></label>
+  <label>Section (S5-S6)<select id="f8">${opts([['', 'Auto (from subjects)'], 'Biological', 'Physical', 'Arts'], s.section || '')}</select></label></div>
   <p class="muted" id="hint"></p><div id="ck">${checks(s.class)}</div>
   <label>Photo<input type="file" id="ph" accept="image/*"></label><img id="th" class="thumb" hidden>
   <p><button class="primary">Save</button> <button type="button" onclick="closeDlg()">Cancel</button></p></form>`);
@@ -201,7 +202,7 @@ function editStudent(s, done) {
       if (sub.length !== 2) return toast('Choose General Paper plus ONE other subsidiary (Subsidiary ICT or Subsidiary Mathematics).', true);
       if (pr !== 3 && !confirm('This student has ' + pr + ' principal subjects, normally 3. Save anyway?')) return;
     }
-    await api('save', {table:'Students', obj:{id:s.id, name:$('#f1').value.trim(), class:$('#f2').value, stream:$('#f3').value, sex:$('#f4').value, studentId:$('#f5').value, paymentCode:$('#f6').value, combination:$('#f7').value, subjects}});
+    await api('save', {table:'Students', obj:{id:s.id, name:$('#f1').value.trim(), class:$('#f2').value, stream:$('#f3').value, sex:$('#f4').value, studentId:$('#f5').value, paymentCode:$('#f6').value, combination:$('#f7').value, section:$('#f8').value, subjects}});
     const file = $('#ph').files[0];
     if (file) await api('uploadPhoto', {id:s.id, data:await resize(file)});
     closeDlg(); toast('Student saved'); done();
@@ -281,7 +282,7 @@ V.sheet = () => {
   const base = 'https://docs.google.com/spreadsheets/d/' + B.sheetId;
   view(`<div class="panel"><h3>Spreadsheet</h3><p class="muted">Every mark is saved in your Google Sheet. Log in to the Google account that owns it.</p>
   <p><a class="btn primary" href="${B.sheetUrl}" target="_blank" rel="noopener">Open spreadsheet</a> <a class="btn" href="${base}/export?format=xlsx" target="_blank" rel="noopener">Download Excel (.xlsx)</a></p></div>
-  <div class="panel"><h3>Summary sheets for pinning</h3><p class="muted">Builds three sheets for every class that has students: for example <b>S1 Set 1</b>, <b>S1 Set 2</b> and <b>S1 Average</b>, then the same for S2 to S6. Print or pin them so learners can check their marks and report mistakes. For S1-S4, Set 1 is C/W and Set 2 is EOT. For S5-S6, they are Beginning and Mid-term. Building again replaces these sheets, so download first if you want to keep a term's copy.</p>
+  <div class="panel"><h3>Summary sheets for pinning</h3><p class="muted">Builds three sheets for every class that has students: for example <b>S1 Set 1</b>, <b>S1 Set 2</b> and <b>S1 Average</b> (S1-S4 columns use subject codes such as ENG). S5 and S6 get their own sheets for each section, for example <b>S5 Biological Set 1</b>, <b>S5 Physical Average</b> and <b>S5 Arts Set 2</b>, with full subject names. Print or pin them so learners can check their marks and report mistakes. For S1-S4, Set 1 is C/W and Set 2 is EOT. For S5-S6, they are Beginning and Mid-term. Building again replaces these sheets, so download first if you want to keep a term's copy.</p>
   <div class="row"><label>Term<select id="t">${opts(TERMS, B.settings.term)}</select></label><label>Year<input id="y" value="${esc(B.settings.year)}"></label><button class="primary" id="b">Build summary sheets</button></div><div id="res"></div></div>`);
   $('#b').onclick = async () => {
     const r = await api('exportSheets', {term:$('#t').value, year:$('#y').value.trim()});
