@@ -121,3 +121,7 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .report .g+.g.nt,.report .nt{margin-top:auto;text-align:center;font-weight:bold;font-size:15px}
 
 .report td.l{white-space:normal}
+
+.report th{white-space:normal;line-height:1.15}
+
+.report .rh{padding:0 104px}.report .rh h2{font-size:18.5px}

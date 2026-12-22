@@ -154,8 +154,8 @@ V.students = () => {
   <div class="panel"><div class="row"><label>Show class<select id="fc">${opts(CLASSES.concat("Alumni"))}</select></label></div><div id="list"></div></div>`);
   const list = async () => {
     const cls = $('#fc').value, sts = await api('students', {cls});
-    $('#list').innerHTML = `<p class="muted">${sts.length} students</p><div class="tablewrap"><table class="t"><tr><th>Name</th><th>Stream</th><th>Sex</th><th>ID</th><th>Combination</th><th></th></tr>
-    ${sts.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.stream)}</td><td>${esc(s.sex)}</td><td>${esc(s.studentId)}</td><td>${esc(s.combination)}</td>
+    $('#list').innerHTML = `<p class="muted">${sts.length} students</p><div class="tablewrap"><table class="t"><tr><th>Name</th><th>Stream</th><th>Sex</th><th>ID</th><th>Payment code</th><th>Combination</th><th></th></tr>
+    ${sts.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.stream)}</td><td>${esc(s.sex)}</td><td>${esc(s.studentId)}</td><td>${esc(s.paymentCode)}</td><td>${esc(s.combination)}</td>
     <td><button data-e="${s.id}">Edit</button> <button class="danger" data-d="${s.id}">Delete</button></td></tr>`).join('')}</table></div>`;
     $('#list').querySelectorAll('[data-e]').forEach(b => b.onclick = () => editStudent(sts.find(s => s.id === b.dataset.e), list));
     $('#list').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this student?')) { await api('remove', {table:'Students', id:b.dataset.d}); list(); } });
@@ -373,10 +373,11 @@ function reportO(D, st) {
     const g = gradeO(mk[x.code + '|CW'], mk[x.code + '|EOT']); if (g.avg != null) avgs.push(g.avg);
     return `<tr><td class="l">${esc(x.name)}</td><td>${f2(g.cw)}</td><td>${f2(g.eot)}</td><td>${f2(g.avg)}</td><td>${g.score == null ? '' : g.score.toFixed(1)}</td><td>${g.g || ''}</td><td>${g.d || ''}</td><td>${esc(D.initials[x.code] || '')}</td></tr>`;
   }).join('');
-  const rh = Math.max(20, Math.min(34, Math.floor(724 / (list.length + 1 + 9))));
+  const rh = Math.max(20, Math.min(34, Math.floor(724 / (list.length + 1 + 10))));
   const title = D.term === 'III' ? `END OF YEAR ASSESSMENT RESULTS ${esc(D.year)}` : `LEARNER'S CONTINUOUS ASSESSMENT RESULTS FOR TERM ${D.term} ${esc(D.year)}`;
   return `<div class="report ol" style="--rh:${rh}px"><div class="g">${head(D, st)}<div class="title">${title}</div>
-  <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr></table></div>
+  <table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>CLASS: ${esc(st.class)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td><td>YEAR: ${esc(D.year)}</td></tr>
+  <tr><td colspan="4">FEES PAYMENT CODE: ${esc(st.paymentCode)}</td></tr></table></div>
   <div class="g"><table><tr><th class="l">SUBJECT</th><th>C/W (50%)</th><th>EOT (50%)</th><th>AVERAGE (100%)</th><th>SCORE (X/3)</th><th>GRADE</th><th>DESCRIPTOR</th><th>INITIALS</th></tr>${body}</table></div>
   <div class="g"><p><b><i>PROJECT WORK: ${esc(cm.project)}</i></b></p>
   <table class="small"><tr><th>0.0 - 1.1</th><th>1.2 - 1.4</th><th>1.5 - 2.0</th><th>2.1 - 2.3</th><th>2.4 - 3.0</th></tr><tr><td>E</td><td>D</td><td>C</td><td>B</td><td>A</td></tr></table>
@@ -395,13 +396,14 @@ function reportA(D, st) {
     const rs = `rowspan="${n}"`;
     return sets.map((i, k) => `<tr>${k ? '' : `<td ${rs}><b>${esc(x.code)}</b></td><td ${rs} class="l">${esc(x.name)}</td>`}<td>${k + 1}</td><td>${f2(num(mk[x.code + '|' + i]))}</td>${k ? '' : `<td ${rs}>${f2(g.avg)}</td><td ${rs}>${g.g || ''}</td><td ${rs}>${g.p ?? ''}</td><td ${rs}>${g.d || ''}</td><td ${rs}>${esc(D.initials[x.code] || '')}</td>`}</tr>`).join('');
   }).join('');
-  const rh = Math.max(20, Math.min(34, Math.floor(792 / (subs.length * n + 1 + 15))));
+  const rh = Math.max(20, Math.min(34, Math.floor(792 / (subs.length * n + 1 + 16))));
   const lvl = levelA(mean(avgs)), S = D.settings, k = st.class;
   const title = D.term === 'III' ? `A-LEVEL END OF YEAR ASSESSMENT RESULTS ${esc(D.year)}.` : `A-LEVEL TERM ${D.term} ASSESSMENT RESULTS ${esc(D.year)}`;
   const prom = D.term === 'III' && k === 'S5' ? '<p class="prom">PROMOTED TO: SENIOR SIX</p>' : '';
   return `<div class="report" style="--rh:${rh}px"><div class="g">${head(D, st, true)}
   <div class="arow"><table class="info"><tr><td>NAME: ${esc(st.name)}</td><td>SEX: ${esc(st.sex)}</td></tr><tr><td>CLASS: ${esc(k)} ${esc(st.stream)}</td><td>TERM: ${D.term}</td></tr>
-  <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td></tr></table>${photoEl(D, st, 'aphoto')}</div>
+  <tr><td>COMBINATION: ${esc(st.combination)}</td><td>TOTAL POINTS: ${total}</td></tr>
+  <tr><td colspan="2">FEES PAYMENT CODE: ${esc(st.paymentCode)}</td></tr></table>${photoEl(D, st, 'aphoto')}</div>
   <div class="title">${title}</div></div>
   <div class="g"><table><tr><th>SUBJECT CODE</th><th>SUBJECT NAME</th><th>PAPER</th><th>SCORE</th><th>AVG</th><th>GRADE</th><th>POINTS</th><th>DESCRIPTOR</th><th>INITIAL</th></tr>${body}</table></div>
   <div class="g"><div class="gh">GRADING SCALE</div><table class="small achA"><tr><th>ACHIEVEMENT LEVEL</th><th>GRADE</th><th>RANGE (%)</th><th>GRADE WEIGHT</th><th>DESCRIPTOR</th></tr>
