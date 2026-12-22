@@ -169,21 +169,38 @@ V.students = () => {
 };
 function editStudent(s, done) {
   const chosen = (s.subjects || '').split(',');
-  const checks = cls => B.subjects.filter(x => x.level === (isA(cls) ? 'A' : 'O')).map(x => `<label><input type="checkbox" value="${esc(x.code)}" ${chosen.includes(x.code) ? 'checked' : ''}>${esc(x.name)}${x.type ? ' (' + x.type + ')' : ''}</label>`).join('');
+  const isGP = x => x.code === 'S101' || /general|g\/p/i.test(x.name);
+  const box = (x, gp) => `<label><input type="checkbox" value="${esc(x.code)}" ${gp || chosen.includes(x.code) ? 'checked' : ''} ${gp ? 'disabled' : ''}>${esc(x.name)}</label>`;
+  const checks = cls => {
+    const l = B.subjects.filter(x => x.level === (isA(cls) ? 'A' : 'O'));
+    if (!isA(cls)) return `<div class="checks">${l.map(x => box(x)).join('')}</div>`;
+    return `<b>Principal subjects (choose 3)</b><div class="checks">${l.filter(x => x.type !== 'Subsidiary').map(x => box(x)).join('')}</div>
+    <b>Subsidiary subjects (General Paper plus ONE of the others)</b><div class="checks">${l.filter(x => x.type === 'Subsidiary').map(x => box(x, isGP(x))).join('')}</div>`;
+  };
   dlg(`<h3>Edit student</h3><form id="sf"><label>Name<input id="f1" value="${esc(s.name)}" required></label>
   <div class="row"><label>Class<select id="f2">${opts(CLASSES.concat('Alumni'), s.class)}</select></label><label>Stream<input id="f3" value="${esc(s.stream)}"></label>
   <label>Sex<select id="f4">${opts(['','M','F'], s.sex)}</select></label></div>
   <div class="row"><label>Student ID<input id="f5" value="${esc(s.studentId)}"></label><label>Payment code<input id="f6" value="${esc(s.paymentCode)}"></label>
   <label>Combination<input id="f7" value="${esc(s.combination)}" placeholder="A-Level only"></label></div>
-  <p class="muted" id="hint"></p><div class="checks" id="ck">${checks(s.class)}</div>
+  <p class="muted" id="hint"></p><div id="ck">${checks(s.class)}</div>
   <label>Photo<input type="file" id="ph" accept="image/*"></label><img id="th" class="thumb" hidden>
   <p><button class="primary">Save</button> <button type="button" onclick="closeDlg()">Cancel</button></p></form>`);
-  const hint = () => $('#hint').textContent = isA($('#f2').value) ? 'Tick the subjects this student takes (3 principal and the subsidiary ones).' : 'Leave all unticked if the student takes every S1-S4 subject, or tick only the subjects taken.';
+  const hint = () => $('#hint').textContent = isA($('#f2').value) ? 'Each S5-S6 student takes 3 principal subjects and 2 subsidiaries: General Paper and either Subsidiary ICT or Subsidiary Mathematics.' : 'Leave all unticked if the student takes every S1-S4 subject, or tick only the subjects taken.';
+  $('#ck').onchange = e => {   // only one subsidiary besides General Paper
+    const x = B.subjects.find(y => y.code === e.target.value);
+    if (e.target.checked && x && x.type === 'Subsidiary' && !isGP(x)) $('#ck').querySelectorAll('input:checked').forEach(i => { const y = B.subjects.find(z => z.code === i.value); if (i !== e.target && y && y.type === 'Subsidiary' && !isGP(y)) i.checked = false; });
+  };
   hint(); $('#f2').onchange = () => { $('#ck').innerHTML = checks($('#f2').value); hint(); };
   if (s.photoId) api('getPhoto', {id:s.photoId}).then(d => { if (d) { $('#th').src = d; $('#th').hidden = false; } });
   $('#sf').onsubmit = async e => {
     e.preventDefault();
-    const subjects = [...$('#ck').querySelectorAll('input:checked')].map(i => i.value).join(',');
+    const picked = [...$('#ck').querySelectorAll('input:checked')].map(i => i.value);
+    const subjects = picked.join(',');
+    if (isA($('#f2').value)) {
+      const sub = picked.filter(c => (B.subjects.find(y => y.code === c) || {}).type === 'Subsidiary'), pr = picked.length - sub.length;
+      if (sub.length !== 2) return toast('Choose General Paper plus ONE other subsidiary (Subsidiary ICT or Subsidiary Mathematics).', true);
+      if (pr !== 3 && !confirm('This student has ' + pr + ' principal subjects, normally 3. Save anyway?')) return;
+    }
     await api('save', {table:'Students', obj:{id:s.id, name:$('#f1').value.trim(), class:$('#f2').value, stream:$('#f3').value, sex:$('#f4').value, studentId:$('#f5').value, paymentCode:$('#f6').value, combination:$('#f7').value, subjects}});
     const file = $('#ph').files[0];
     if (file) await api('uploadPhoto', {id:s.id, data:await resize(file)});
