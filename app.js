@@ -335,7 +335,7 @@ async function makePdf(nodes, filename, quiet) {
   try {
     for (let i = 0; i < nodes.length; i++) {
       if (!quiet) toast(`Preparing page ${i + 1} of ${nodes.length}...`);
-      const c = nodes[i].cloneNode(true); c.style.cssText = 'width:794px;max-width:none;min-height:1150px;margin:0;border:0';
+      const c = nodes[i].cloneNode(true); c.style.cssText = 'width:794px;max-width:none;min-height:1150px;margin:0';
       box.innerHTML = ''; box.appendChild(c);
       await Promise.all([...c.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
       fit(c, 1136, 794);

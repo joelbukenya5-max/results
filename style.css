@@ -138,3 +138,6 @@ dialog::backdrop{background:rgba(20,30,50,.5)}
 .report .mo th:nth-child(1){width:26%}
 .report .mo th:nth-child(8){width:10%}
 .report .rh h2{font-size:17px}
+
+/* 3pt page border on every report */
+.report,.report.ol{border:3pt solid #000!important}
