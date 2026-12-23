@@ -26,12 +26,12 @@ const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 const r1 = x => Math.round(x * 10 + 1e-9) / 10;
 const f2 = x => x == null ? '' : Math.round(x * 100) / 100;
 const DESC = {A:'Exceptional',B:'Outstanding',C:'Satisfactory',D:'Basic',E:'Elementary',P:'Pass',F:'Fail'};
-function gradeO(cw, eot) {           // S1-S4: C/W 50% + EOT 50%, score out of 3
-  cw = num(cw); eot = num(eot);
-  if (cw === null || eot === null) return {cw, eot};
-  const avg = (cw + eot) / 2, score = r1(avg * 3 / 100);
+function gradeO(cw, eot) {           // S1-S4: C/W 50% + EOT 50%, score out of 3. One set alone is simply halved.
+  const c = num(cw), e = num(eot);
+  if (c === null && e === null) return {cw:c, eot:e};
+  const avg = ((c || 0) + (e || 0)) / 2, score = r1(avg * 3 / 100);
   const g = score >= 2.4 ? 'A' : score >= 2.1 ? 'B' : score >= 1.5 ? 'C' : score >= 1.2 ? 'D' : 'E';
-  return {cw, eot, avg, score, g, d:DESC[g]};
+  return {cw:c, eot:e, avg, score, g, d:DESC[g]};
 }
 function gradeA(vals, type) {        // S5-S6: average of the exam sets entered
   const v = vals.map(num).filter(x => x !== null);
@@ -99,13 +99,11 @@ V.marks = () => {
   view(`<div class="panel"><div class="row">
   <label>Class<select id="c">${opts(myClasses())}</select></label><label>Subject<select id="s"></select></label>
   <label>Term<select id="t">${opts(TERMS, B.settings.term)}</select></label><label>Year<input id="y" value="${esc(B.settings.year)}"></label>
-  <label id="el">Exam set<select id="e"></select></label><label id="pl">Papers in this subject<select id="pp">${opts([1, 2, 3, 4])}</select></label>
-  <button class="primary" id="load">Load</button></div></div><div id="grid"></div>`);
+  <label id="el">Exam set<select id="e"></select></label>  <button class="primary" id="load">Load</button></div></div><div id="grid"></div>`);
   const sync = () => {
     const sub = B.subjects.find(x => x.code === $('#s').value), A = isA($('#c').value);
-    $('#el').hidden = !!(sub && sub.type === 'Grade'); $('#pl').hidden = !A || !!(sub && sub.type === 'Grade');
-    $('#e').innerHTML = A ? opts([1, 2, 3].slice(0, +B.settings.openSets || 2).map(i => [i, SETLABEL[i]])) : opts([['ALL', 'C/W and EOT together'], ['CW', 'C/W only'], ['EOT', 'EOT only']]);
-    if (A && sub) $('#pp').value = String(+sub.papers || 1);
+    $('#el').hidden = !!(sub && sub.type === 'Grade');
+    $('#e').innerHTML = A ? opts([1, 2, 3].slice(0, +B.settings.openSets || 2).map(i => [i, SETLABEL[i]])) : opts([['CW', 'C/W only'], ['EOT', 'EOT only']]);
   };
   fillSubjects(sync); $('#load').onclick = loadGrid;
 };
@@ -113,12 +111,14 @@ async function loadGrid() {
   const cls = $('#c').value, code = $('#s').value, term = $('#t').value, year = $('#y').value.trim(), A = isA(cls);
   if (!code) return toast('This class has no subject yet', true);
   const sub = B.subjects.find(x => x.code === code), grade = sub.type === 'Grade';
-  if (A && !grade) { const pp = +$('#pp').value; if (pp !== (+sub.papers || 1)) { await api('setPapers', {cls, subject:code, papers:pp}); sub.papers = String(pp); } }
   const papers = +sub.papers || 1, e = $('#e').value, sets = [1, 2, 3].slice(0, +B.settings.openSets || 2), setNo = +e;
   const [sts, mk] = await Promise.all([api('students', {cls}), api('marks', {cls, subject:code, term, year})]);
   const val = {}; mk.forEach(m => val[m.studentId + '|' + m.item] = m.value);
   const stored = (id, s, p) => { let x = val[id + '|S' + s + 'P' + p]; if (x === undefined && p === 1) x = val[id + '|S' + s]; return x; };
-  const cols = grade ? [['GRADE', 'Grade']] : A ? Array.from({length:papers}, (_, i) => ['S' + setNo + 'P' + (i + 1), 'Paper ' + (i + 1)]) : [['CW', 'C/W (50%)'], ['EOT', 'EOT (50%)']].filter(c => e === 'ALL' || c[0] === e);
+  const mine = isAdmin() ? null : B.assignments.filter(x => x.class === cls && x.subject === code);   // which papers this user may enter
+  const myPapers = (!mine || mine.some(x => !x.paper)) ? Array.from({length:papers}, (_, i) => i + 1) : mine.map(x => +x.paper).filter(p => p >= 1 && p <= papers).sort();
+  const limited = A && myPapers.length < papers;
+  const cols = grade ? [['GRADE', 'Grade']] : A ? myPapers.map(p => ['S' + setNo + 'P' + p, 'Paper ' + p]) : [['CW', 'C/W (50%)'], ['EOT', 'EOT (50%)']].filter(c => c[0] === e);
   const cell = (s, c) => {
     const v = val[s.id + '|' + c[0]] ?? (A && c[0] === 'S' + setNo + 'P1' ? val[s.id + '|S' + setNo] : undefined) ?? '';
     return grade ? `<td><select data-i="${c[0]}" data-o="${esc(v)}">${opts(['', 'A', 'B', 'C', 'D', 'E'], v)}</select></td>`
@@ -128,7 +128,7 @@ async function loadGrid() {
   const extra = grade ? '' : A ? '<th>Set average</th><th>Subject average</th><th>Grade</th>' : '<th>Average</th><th>Grade</th>';
   const extraTd = grade ? '' : A ? '<td class="a1"></td><td class="a2"></td><td class="g gr"></td>' : '<td class="a2"></td><td class="g gr"></td>';
   $('#grid').innerHTML = `<div class="panel"><h3>${esc(sub.name)} - ${cls}, Term ${term} ${esc(year)}${A && !grade ? ' - ' + SETLABEL[setNo] : ''}</h3>
-  ${grade ? '<p class="muted">Project work is graded once for the whole term. Choose a grade, not marks.</p>' : A ? `<p class="muted">${papers > 1 ? 'Enter each paper. Their average becomes the mark for this set.' : 'Enter the marks for this set.'} The subject average is the average of the sets.</p>` : ''}
+  ${grade ? '<p class="muted">Project work is graded once for the whole term. Choose a grade, not marks.</p>' : A ? `<p class="muted">${limited ? 'You enter ' + myPapers.map(p => 'Paper ' + p).join(' and ') + ' only; the other papers are entered by other teachers. ' : papers > 1 ? 'Enter each paper. Their average becomes the mark for this set. ' : 'Enter the marks for this set. '}The subject average is the average of the sets.</p>` : ''}
   ${list.length ? '' : '<p class="muted">No students are registered for this subject in this class yet.</p>'}
   <div class="tablewrap"><table class="t"><tr><th>Student</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}${extra}</tr>
   ${list.map(s => `<tr data-id="${s.id}"><td>${esc(s.name)}</td>${cols.map(c => cell(s, c)).join('')}${extraTd}</tr>`).join('')}</table></div>
@@ -138,7 +138,7 @@ async function loadGrid() {
     const id = tr.dataset.id, inp = {}; tr.querySelectorAll('input').forEach(i => inp[i.dataset.i] = i.value);
     let g;
     if (A) {
-      const sa = sets.map(s => { const v = []; for (let p = 1; p <= papers; p++) v.push(s === setNo ? inp['S' + s + 'P' + p] : stored(id, s, p)); return meanOf(v); });
+      const sa = sets.map(s => { const v = []; for (let p = 1; p <= papers; p++) v.push(s === setNo && ('S' + s + 'P' + p) in inp ? inp['S' + s + 'P' + p] : stored(id, s, p)); return meanOf(v); });
       g = gradeA(sa, sub.type); tr.querySelector('.a1').textContent = f2(sa[setNo - 1]);
     } else g = gradeO('CW' in inp ? inp.CW : val[id + '|CW'], 'EOT' in inp ? inp.EOT : val[id + '|EOT']);
     tr.querySelector('.a2').textContent = f2(g.avg); tr.querySelector('.gr').textContent = g.g || '';
@@ -246,7 +246,7 @@ function editStudent(s, done) {
 V.subjects = () => {
   view(`<div class="panel"><h3>Subjects</h3><form id="sf" class="row"><label>Code<input id="a1" required></label><label>Name<input id="a2" required></label>
   <label>Level<select id="a3"><option value="O">S1-S4</option><option value="A">S5-S6</option></select></label>
-  <label>Type<select id="a4"><option value="">Normal</option><option>Principal</option><option>Subsidiary</option><option value="Grade">Grade only (Project work)</option></select></label><label>Papers (S5-S6)<input id="a5" type="number" min="1" max="4" value="1"></label><button class="primary">Save subject</button></form>
+  <label>Type<select id="a4"><option value="">Normal</option><option>Principal</option><option>Subsidiary</option><option value="Grade">Grade only (Project work)</option></select></label><label>Papers (S5-S6, set by you only)<input id="a5" type="number" min="1" max="4" value="1"></label><button class="primary">Save subject</button></form>
   <p class="muted">Saving a code that already exists updates it. Marks stay linked to the code.</p></div>
   <div class="panel tablewrap"><table class="t"><tr><th>Code</th><th>Name</th><th>Level</th><th>Type</th><th>Papers</th><th></th></tr>
   ${B.subjects.map(s => `<tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td><td>${s.level === 'A' ? 'S5-S6' : 'S1-S4'}</td><td>${esc(s.type)}</td><td>${s.level === 'A' ? esc(s.papers || 1) : ''}</td>
@@ -266,15 +266,20 @@ V.users = () => {
   ${B.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${esc(u.initials)}</td><td>${u.role}</td><td>${u.active}</td>
   <td><button data-e="${esc(u.username)}">Edit</button> ${u.username === 'admin' ? '' : `<button class="danger" data-d="${esc(u.username)}">Delete</button>`}</td></tr>`).join('')}</table></div>
   <div class="panel"><h3>What each teacher can enter marks for</h3><div class="row"><label>Teacher<select id="g1">${opts(teachers.map(t => [t.username, t.name]))}</select></label>
-  <label>Class<select id="g2">${opts(CLASSES)}</select></label><label>Subject<select id="g3"></select></label><button class="primary" id="ga">Give access</button></div>
-  <div class="tablewrap"><table class="t"><tr><th>Teacher</th><th>Class</th><th>Subject</th><th></th></tr>
-  ${B.assignments.map(a => `<tr><td>${esc((B.users.find(u => u.username === a.username) || {}).name || a.username)}</td><td>${a.class}</td><td>${esc((B.subjects.find(s => s.code === a.subject) || {}).name || a.subject)}</td><td><button class="danger" data-x="${a.id}">Remove</button></td></tr>`).join('')}</table></div></div>`);
+  <label>Class<select id="g2">${opts(CLASSES)}</select></label><label>Subject<select id="g3"></select></label><label id="g4l">Paper<select id="g4"></select></label><button class="primary" id="ga">Give access</button></div>
+  <div class="tablewrap"><table class="t"><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Paper</th><th></th></tr>
+  ${B.assignments.map(a => `<tr><td>${esc((B.users.find(u => u.username === a.username) || {}).name || a.username)}</td><td>${a.class}</td><td>${esc((B.subjects.find(s => s.code === a.subject) || {}).name || a.subject)}</td><td>${a.paper ? 'Paper ' + esc(a.paper) : isA(a.class) ? 'All papers' : ''}</td><td><button class="danger" data-x="${a.id}">Remove</button></td></tr>`).join('')}</table></div></div>`);
   const fill = () => $('#g3').innerHTML = opts(B.subjects.filter(s => s.level === (isA($('#g2').value) ? 'A' : 'O')).map(s => [s.code, s.name]));
-  $('#g2').onchange = fill; fill();
+  const fillPaper = () => {   // S5-S6 only: you can give a teacher one paper of a subject
+    const sub = B.subjects.find(s => s.code === $('#g3').value), n = sub ? +sub.papers || 1 : 1, A = isA($('#g2').value);
+    $('#g4l').hidden = !A || n < 2;
+    $('#g4').innerHTML = opts([['', 'All papers']].concat(Array.from({length:n}, (_, i) => [String(i + 1), 'Paper ' + (i + 1) + ' only'])));
+  };
+  $('#g2').onchange = () => { fill(); fillPaper(); }; $('#g3').onchange = fillPaper; fill(); fillPaper();
   $('#uf').onsubmit = async e => { e.preventDefault(); await api('saveUser', {user:{username:$('#u1').value.trim(), name:$('#u2').value.trim(), initials:$('#u3').value.trim(), role:$('#u4').value, password:$('#u5').value, active:$('#u6').value}}); toast('User saved'); refresh(); };
   $('#view').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const u = B.users.find(x => x.username === b.dataset.e); $('#u1').value = u.username; $('#u2').value = u.name; $('#u3').value = u.initials; $('#u4').value = u.role; $('#u6').value = u.active; $('#u5').value = ''; scrollTo(0, 0); });
   $('#view').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (confirm('Delete this user?')) { await api('deleteUser', {username:b.dataset.d}); refresh(); } });
-  $('#ga').onclick = async () => { if (!$('#g1').value) return toast('Create a teacher first', true); await api('save', {table:'Assignments', obj:{username:$('#g1').value, class:$('#g2').value, subject:$('#g3').value}}); refresh(); };
+  $('#ga').onclick = async () => { if (!$('#g1').value) return toast('Create a teacher first', true); await api('save', {table:'Assignments', obj:{username:$('#g1').value, class:$('#g2').value, subject:$('#g3').value, paper:$('#g4l').hidden ? '' : $('#g4').value}}); refresh(); };
   $('#view').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { await api('remove', {table:'Assignments', id:b.dataset.x}); refresh(); });
 };
 
